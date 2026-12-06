@@ -29,6 +29,7 @@ export function SightingProvider({
     const submissionIdentity = useRef<{
         fingerprint: string;
         key: string;
+        createdAt: string;
     } | null>(null);
 
     const confirmSubmission = useCallback(() => {
@@ -53,18 +54,19 @@ export function SightingProvider({
         setSubmissionResult(null);
     }, []);
 
-    const getSubmissionKey = useCallback(
-        (fingerprint: string): string => {
+    const getSubmissionIdentity = useCallback(
+        (fingerprint: string): { key: string; createdAt: string } => {
             if (
                 submissionIdentity.current?.fingerprint !== fingerprint
             ) {
                 submissionIdentity.current = {
                     fingerprint,
                     key: randomUUID(),
+                    createdAt: new Date().toISOString(),
                 };
             }
 
-            return submissionIdentity.current.key;
+            return submissionIdentity.current;
         },
         []
     );
@@ -79,6 +81,7 @@ export function SightingProvider({
     const clearPendingLocation = useCallback(() => {
         setPendingLocation(null);
     }, []);
+
 
     const saveDraft = useCallback((newDraft: SightingDraft) => {
         setDraft(newDraft);
@@ -102,7 +105,7 @@ export function SightingProvider({
                 clearDraft,
                 savePendingLocation,
                 clearPendingLocation,
-                getSubmissionKey,
+                getSubmissionIdentity,
                 submissionConfirmed,
                 confirmSubmission,
                 submissionResult,

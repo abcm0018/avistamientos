@@ -8,7 +8,7 @@ export function useLocationRequest() {
 
     const requestLocation = useCallback(
         async (
-            options: { requestPermission?: boolean } = {}
+            options: { requestPermission?: boolean; forPhoto?: boolean } = {}
         ): Promise<LocationResult | null> => {
             if (requestInProgress.current) {
                 return null;

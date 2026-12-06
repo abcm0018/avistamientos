@@ -229,9 +229,14 @@ export default function LocationScreen() {
                 switch (cameraResult.status) {
                     case 'captured':
                         saveDraft({
-                            location,
+                            photoSource: 'camera',
+                            location: {
+                                source: 'gps',
+                                measurement: location,
+                            },
                             photo: cameraResult.photo,
                             captureReturnedAt: cameraResult.captureReturnedAt,
+                            photoCaptureTime: cameraResult.photoCaptureTime,
                             photoAccepted: false,
                         });
 
@@ -306,6 +311,7 @@ export default function LocationScreen() {
                         // «Preguntar siempre» requiere solicitar el permiso de nuevo.
                         const result = await requestLocation({
                             requestPermission: true,
+                            forPhoto: true,
                         });
 
                         if (
@@ -367,7 +373,7 @@ export default function LocationScreen() {
                 return;
             }
 
-            const locationResult = await requestLocation();
+            const locationResult = await requestLocation({ forPhoto: true });
 
             if (
                 locationResult === null ||

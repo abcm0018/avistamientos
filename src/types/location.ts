@@ -17,3 +17,15 @@ export type LocationResult =
       canAskAgain?: boolean;
     };
 
+export type SightingLocation =
+    | {
+        source: 'gps';
+        measurement: LocationObject;
+    }
+    | {
+        source: 'manual';
+        coords: {
+            latitude: number;
+            longitude: number;
+        };
+    };

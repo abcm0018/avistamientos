@@ -1,14 +1,7 @@
-import { SightingDraft, SightingType } from "./sighting";
+import { SightingDraft } from "./sighting";
+import { SightingMetadataV2 } from "./sightingMetadataV2";
 
-export type SightingMetaData = {
-    latitude: number,
-    longitude: number,
-    accuracy?: number,
-    locatedAt: string,
-    captureReturnedAt: string,
-    sightingType: SightingType,
-    observations?: string,
-};
+export type SightingMetaData = SightingMetadataV2;
 
 // Datos preparados por la aplicación
 export type SightingSubmission = {

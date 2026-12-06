@@ -2,12 +2,14 @@ import { ColorsApp } from '@/constants/theme';
 import { useSighting } from '@/hooks/useSighting';
 import { ROUTES } from '@/navigation/routes';
 import { capturePhoto } from '@/services/camera';
+import { selectGalleryPhoto } from '@/services/gallery';
+import { isValidPhotoLocation, obtainLocation } from '@/services/location';
 import { styles } from '@/styles/checkFoto';
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const PhotoReviewScreen = () => {
@@ -16,6 +18,21 @@ export const PhotoReviewScreen = () => {
     const [isRetaking, setIsRetaking] = useState(false);
     const retakeInProgress = useRef(false);
     const [isImageLoaded, setIsImageLoaded] = useState(false);
+    const [galleryError, setGalleryError] = useState<string | null>(null);
+    const [photoRevision, setPhotoRevision] = useState(0);
+    const reviewSession = useRef(0);
+
+    useFocusEffect(
+        useCallback(() => {
+            reviewSession.current += 1;
+
+            return () => {
+                reviewSession.current += 1;
+            };
+        }, [])
+    );
+
+    const isGalleryPhoto = draft?.photoSource === 'gallery';
 
     const canAccept =
     draft !== null &&
@@ -32,7 +49,11 @@ export const PhotoReviewScreen = () => {
             ...draft,
             photoAccepted: true,
         })
-        router.push(ROUTES.sighting);
+        router.push(
+            draft.photoSource === 'gallery'
+                ? ROUTES.sightingLocation
+                : ROUTES.sighting
+        );
     }
 
     function handleBack(){
@@ -51,38 +72,142 @@ export const PhotoReviewScreen = () => {
         setIsRetaking(true);
 
         try{
+
+            setGalleryError(null);
+
+            if (draft.photoSource === 'gallery') {
+                const galleryResult = await selectGalleryPhoto();
+
+                switch (galleryResult.status) {
+                    case 'selected':
+                        setIsImageLoaded(false);
+                        setHasImageError(false);
+                        setPhotoRevision((previous) => previous + 1);
+
+                        saveDraft({
+                            ...draft,
+                            photoSource: 'gallery',
+                            photo: galleryResult.photo,
+                            location: null,
+                            captureReturnedAt: null,
+                            photoCaptureTime: galleryResult.photoCaptureTime,
+                            sightingTime: {
+                                status: 'pending',
+                            },
+                            photoAccepted: false,
+                        });
+                        break;
+
+                    case 'cancelled':
+                        break;
+
+                    case 'permission-denied':
+                        setGalleryError(
+                            galleryResult.canAskAgain
+                                ? 'No se ha autorizado el acceso a la fotografía. Vuelve a intentarlo.'
+                                : 'No se ha autorizado el acceso a la fotografía. Revisa los permisos de la aplicación en los ajustes del dispositivo.'
+                        );
+                        break;
+
+                    case 'error':
+                        setGalleryError(
+                            'No hemos podido cambiar la fotografía. Conservamos la anterior; vuelve a intentarlo.'
+                        );
+                        break;
+                }
+
+                return;
+            }
+            if (AppState.currentState !== 'active') return;
+
+            const session = reviewSession.current;
+
+            const locationResult = await obtainLocation({
+                forPhoto: true,
+            });
+
+            if (
+                session !== reviewSession.current ||
+                AppState.currentState !== 'active'
+            ) return;
+
+            if (!locationResult.ok) {
+                const message =
+                    locationResult.reason === 'permission-denied'
+                        ? 'Necesitamos permiso de ubicación para repetir la fotografía. Revisa los permisos y vuelve a intentarlo.'
+                        : locationResult.reason === 'services-disabled'
+                            ? 'Activa la ubicación del teléfono y vuelve a intentarlo.'
+                            : locationResult.reason === 'invalid-coordinates'
+                                ? 'No hemos obtenido una ubicación reciente y suficientemente precisa. Vuelve a intentarlo en un lugar con mejor recepción.'
+                                : 'No hemos podido obtener tu ubicación. Vuelve a intentarlo.';
+
+                Alert.alert(
+                    'No se pudo repetir la fotografía',
+                    message +
+                        ' Conservamos la fotografía y los datos anteriores.'
+                );
+
+                return;
+            }
+
+            const captureLocation = locationResult.location;
             const result = await capturePhoto();
 
-            switch (result.status){
+            if (session !== reviewSession.current) return;
+
+            switch (result.status) {
                 case 'captured':
+                    if (!isValidPhotoLocation(
+                        captureLocation,
+                        Date.parse(result.captureReturnedAt)
+                    )) {
+                        Alert.alert(
+                            'La ubicación ya no es válida',
+                            'No hemos sustituido la fotografía anterior. Repite la captura para obtener una ubicación reciente.'
+                        );
+
+                        return;
+                    }
+
                     setIsImageLoaded(false);
                     setHasImageError(false);
+                    setPhotoRevision((previous) => previous + 1);
 
                     saveDraft({
                         ...draft,
+                        photoSource: 'camera',
+                        location: {
+                            source: 'gps',
+                            measurement: captureLocation,
+                        },
                         photo: result.photo,
                         captureReturnedAt: result.captureReturnedAt,
+                        photoCaptureTime: result.photoCaptureTime,
                         photoAccepted: false,
                     });
                     break;
+
                 case 'cancelled':
                     break;
+
                 case 'permission-denied':
                 case 'error':
                     router.replace({
                         pathname: ROUTES.camera,
-                        params:{
+                        params: {
                             mode: 'retake',
                             reason: result.status,
                             ...(result.status === 'permission-denied'
-                                ? { 
-                                    canAskAgain: String(result.canAskAgain),
+                                ? {
+                                    canAskAgain: String(
+                                        result.canAskAgain
+                                    ),
                                 }
                                 : {}),
                         },
                     });
                     break;
-            };
+            }
         } finally {
             retakeInProgress.current = false;
             setIsRetaking(false);
@@ -134,20 +259,24 @@ export const PhotoReviewScreen = () => {
             </View>
             {draft === null ? (
                 <Text style={styles.message}>
-                    No hay una fotografía para revisar. 
+                    No hay una fotografía para revisar.
                     Vuelve al inicio para comunicar un avistamiento.
                 </Text>
                 ):(
                     <>
                         <View style={styles.photoFrame}>
-                        
+
                             <Image
                                 source={{ uri: draft.photo.uri }}
-                                key={draft.photo.uri}
+                                key={`${draft.photo.uri}:${photoRevision}`}
                                 style={styles.photo}
                                 contentFit="contain"
                                 accessible
-                                accessibilityLabel="Fotografía capturada del avistamiento"
+                                accessibilityLabel={
+                                    isGalleryPhoto
+                                        ? 'Fotografía del avistamiento seleccionada de la galería'
+                                        : 'Fotografía capturada del avistamiento'
+                                }
                                 onLoad={() => {
                                     setIsImageLoaded(true);
                                     setHasImageError(false);
@@ -181,6 +310,11 @@ export const PhotoReviewScreen = () => {
                                     No se ha podido cargar la fotografía.
                                 </Text>
                             )}
+                            {galleryError !== null && (
+                            <Text style={styles.message} accessibilityRole="alert">
+                                {galleryError}
+                            </Text>
+)}
                             <View style={styles.actions}>
                                 <Pressable
                                     style={[
@@ -233,7 +367,14 @@ export const PhotoReviewScreen = () => {
                                     )}
 
                                     <Text style={styles.repeatButtonText}>
-                                        {isRetaking ? 'Cámara en curso…' : 'Repetir fotografía'}
+                                        { isRetaking
+                                            ? isGalleryPhoto
+                                                ? 'Galería en curso…'
+                                                : 'Cámara en curso…'
+                                            : isGalleryPhoto
+                                                ? 'Cambiar fotografía'
+                                                : 'Repetir fotografía'
+                                        }
                                     </Text>
                                 </Pressable>
                         </View>

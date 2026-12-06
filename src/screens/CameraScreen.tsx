@@ -68,8 +68,13 @@ export default function CameraScreen() {
     const waitingForSettings = useRef(false);
     const leftForSettings = useRef(false);
 
+    const draftGpsLocation =
+    draft?.location?.source === 'gps'
+        ? draft.location.measurement
+        : null;
+
     const location = isRetake
-        ? draft?.location
+        ? draftGpsLocation
         : pendingLocation;
 
     const hasLocation = location != null;
@@ -159,9 +164,14 @@ export default function CameraScreen() {
 
                     saveDraft({
                         ...(isRetake && draft ? draft : {}),
-                        location: captureLocation,
+                        photoSource: 'camera',
+                        location: {
+                            source: 'gps',
+                            measurement: captureLocation,
+                        },
                         photo: result.photo,
                         captureReturnedAt: result.captureReturnedAt,
+                        photoCaptureTime: result.photoCaptureTime,
                         photoAccepted: false,
                     });
 

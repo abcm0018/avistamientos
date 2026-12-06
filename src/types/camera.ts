@@ -1,4 +1,5 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
+import { PhotoCaptureTime } from './photoCaptureTime';
 
 export type CameraPermissionResult =
     | {
@@ -17,6 +18,7 @@ export type CameraResult =
         status: 'captured';
         photo: ImagePickerAsset;
         captureReturnedAt: string,
+        photoCaptureTime: PhotoCaptureTime;
     }
     | {
         status: 'cancelled';

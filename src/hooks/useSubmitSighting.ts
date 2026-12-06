@@ -10,7 +10,7 @@ import type {
 import { useRef, useState } from 'react';
 
 export function useSubmitSighting() {
-    const { draft, getSubmissionKey } = useSighting();
+    const { draft, getSubmissionIdentity } = useSighting();
 
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -45,18 +45,22 @@ export function useSubmitSighting() {
                 };
             }
 
-            const metadata =
-                prepareSightingMetadata(validation.draft);
+            const content = prepareSightingMetadata(validation.draft);
 
             const fingerprint = JSON.stringify({
                 photoUri: validation.draft.photo.uri,
-                metadata,
+                metadata: content,
             });
+
+            const identity = getSubmissionIdentity(fingerprint);
 
             const submission: SightingSubmission = {
                 photo: validation.draft.photo,
-                metadata,
-                idempotencyKey: getSubmissionKey(fingerprint),
+                metadata: {
+                    ...content,
+                    submissionCreatedAt: identity.createdAt,
+                },
+                idempotencyKey: identity.key,
             };
 
             const prepared =
