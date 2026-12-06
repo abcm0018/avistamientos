@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
  
 
-import { ActivityIndicator, ImageBackground, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function InitScreen() {
@@ -15,10 +15,14 @@ export default function InitScreen() {
     const { isLoading, isCameraActive, isBusy, handleReportPress } = useReportSighting();
 
     return (
-        <ImageBackground 
-             source={require('../../assets/images/avispa.png')}
-             style={styles.container}
-             resizeMode="cover">
+            <View style={styles.container}>
+                <Image
+                    source={require('../../assets/images/avispa.png')}
+                    style={StyleSheet.absoluteFill}
+                    contentFit="cover"
+                    pointerEvents="none"
+                    accessible={false}
+                />
                 <SafeAreaView style={styles.safeArea}>
                     <View style={styles.overlay}>
                             <View style={styles.header}>
@@ -126,7 +130,7 @@ export default function InitScreen() {
                             </View>
                     </View>
                 </SafeAreaView>
-        </ImageBackground>
+        </View>
     );
 }
        
