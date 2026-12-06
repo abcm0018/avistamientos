@@ -69,7 +69,7 @@ export default function SubmissionResultScreen() {
 
     const title =
         submissionResult.status === 'accepted'
-            ? 'Avistamiento recibido'
+            ? '¡Gracias por colaborar!'
             : submissionResult.status === 'rejected'
                 ? 'Avistamiento no aceptado'
                 : 'No se pudo confirmar el envío';
@@ -120,14 +120,16 @@ export default function SubmissionResultScreen() {
                     </Text>
 
                     <Text style={styles.message}>
-                        {submissionResult.message}
+                        {isAccepted
+                            ? 'El servidor de pruebas ha confirmado la recepción de tu avistamiento.'
+                            : submissionResult.message}
                     </Text>
 
                     {(isAccepted || canReturnToForm) && (
                         <View style={styles.notice}>
                             <Text style={styles.noticeText}>
                                 {isAccepted
-                                    ? 'La recepción no implica que el avistamiento haya sido validado científicamente.'
+                                    ? 'Esta confirmación corresponde a una prueba. La recepción no implica validación científica ni acredita almacenamiento definitivo.'
                                     : 'Conservamos la fotografía y los datos mientras sigas en esta sesión. Puedes volver al formulario para revisarlos o intentar el envío de nuevo.'}
                             </Text>
                         </View>
