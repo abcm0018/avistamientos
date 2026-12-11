@@ -1,5 +1,4 @@
 import { ColorsApp } from '@/constants/theme';
-import { useReportSighting } from '@/hooks/useReportSighting';
 import { ROUTES } from '@/navigation/routes';
 import { styles } from '@/styles/init';
 import { Image } from 'expo-image';
@@ -7,12 +6,10 @@ import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
  
 
-import { ActivityIndicator, StyleSheet, Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function InitScreen() {
-
-    const { isLoading, isCameraActive, isBusy, handleReportPress } = useReportSighting();
 
     return (
             <View style={styles.container}>
@@ -39,22 +36,12 @@ export default function InitScreen() {
                                 <Text style={styles.subtitle}>{'Ayuda a proteger \nnuestro entorno'}</Text>
                             </View>
                             <View style={styles.actions}>
-                            <Pressable
-                                style={styles.primaryButton}
-                                accessibilityRole="button"
-                                onPress={handleReportPress}
-                                disabled={isBusy}
-                                accessibilityState={{
-                                    disabled: isBusy,
-                                    busy: isBusy,
-                                }}
-                            >
-                                {isBusy ? (
-                                    <ActivityIndicator
-                                        size="small"
-                                        color={ColorsApp.white}
-                                    />
-                                ) : (
+                                <Pressable
+                                    style={styles.primaryButton}
+                                    accessibilityRole="button"
+                                    accessibilityHint="Abre las opciones para hacer una fotografía o elegirla de la galería"
+                                    onPress={() => router.navigate(ROUTES.photoSource)}
+                                >
                                     <SymbolView
                                         name={{
                                             ios: 'camera.fill',
@@ -65,26 +52,23 @@ export default function InitScreen() {
                                         tintColor={ColorsApp.white}
                                         accessible={false}
                                     />
-                                )}
 
-                                <Text style={styles.primaryButtonText}>
-                                    {isLoading
-                                        ? 'Obteniendo ubicación…'
-                                        : isCameraActive
-                                            ? 'Cámara en curso…'
-                                            : 'Comunicar avistamiento'}
-                                </Text>
-                                <SymbolView
-                                    name={{
-                                        ios: 'chevron.right',
-                                        android: 'chevron_right',
-                                        web: 'chevron_right',
-                                    }}
-                                    size={20}
-                                    tintColor={ColorsApp.white}
-                                    accessible={false}
-                                />
-                            </Pressable>
+                                    <Text style={styles.primaryButtonText}>
+                                        Comunicar avistamiento
+                                    </Text>
+
+                                    <SymbolView
+                                        name={{
+                                            ios: 'chevron.right',
+                                            android: 'chevron_right',
+                                            web: 'chevron_right',
+                                        }}
+                                        size={20}
+                                        tintColor={ColorsApp.white}
+                                        accessible={false}
+                                    />
+                                </Pressable>
+
                                 <Pressable style={styles.secondaryButton} accessibilityRole="button" onPress={() => router.push(ROUTES.aboutSpecies)}>
                                     <View style={styles.actionIconCircle}>
                                         <Image
